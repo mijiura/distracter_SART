@@ -40,17 +40,17 @@
       email: {
         icon: "✉",
         title: "新着メール",
-        previews: ["田中さんから 1件", "佐藤さんから 1件", "事務局から 1件"],
+        previews: ["田中さんから 1件", "佐藤さんから 1件", "事務局から 1件", "明日の打ち合わせについて", "資料を共有しました"],
       },
       sns_like: {
         icon: "♥",
         title: "いいねがありました",
-        previews: ["あなたの投稿", "先ほどの写真", "共有したリンク"],
+        previews: ["あなたの投稿", "先ほどの写真", "共有したリンク", "新しいフォロワーがいます"],
       },
       sns_dm: {
         icon: "💬",
         title: "メッセージ",
-        previews: ["山田: 今大丈夫？", "鈴木: 後で連絡するね", "グループ: 新着 2件"],
+        previews: ["山田: 今大丈夫？", "鈴木: 後で連絡するね", "グループ: 新着 2件", "高橋: 了解です！", "グループ: 写真を送りました"],
       },
       calendar: {
         icon: "📅",
@@ -60,7 +60,7 @@
       news: {
         icon: "📰",
         title: "ニュース速報",
-        previews: ["国内の最新ニュース", "天気・交通情報", "今日の注目記事"],
+        previews: ["国内の最新ニュース", "天気・交通情報", "今日の注目記事", "明日の天気予報"],
       },
     },
     // 音声: ファイルが無くても id だけでスケジュール・CSV 可能。再生は ready なときだけ
@@ -226,12 +226,23 @@
   }
 
   /** 通知トーストの表示位置（右下 70% / 右上 15% / 左下 15%） */
-  function pickNotifyCorner(rng) {
+  // 提示位置は図形・通知で共通の四隅分布（右下重み付け）。
+  // 条件間で位置分布を揃え、偏心度の系統差を交絡にしないため。
+  function pickDistractorCorner(rng) {
     const r = rng();
-    if (r < 0.7) return "br";
-    if (r < 0.85) return "tr";
-    return "bl";
+    if (r < 0.6) return "br";
+    if (r < 0.75) return "tr";
+    if (r < 0.9) return "bl";
+    return "tl";
   }
+
+  // 隅ラベル → 図形中心の座標範囲（%）。通知トーストが占める隅の領域に合わせる。
+  const CORNER_ZONES = {
+    br: { x0: 80, x1: 93, y0: 80, y1: 92 },
+    tr: { x0: 80, x1: 93, y0: 8, y1: 20 },
+    bl: { x0: 7, x1: 20, y0: 80, y1: 92 },
+    tl: { x0: 7, x1: 20, y0: 8, y1: 20 },
+  };
 
   function notifyCopyFor(typeId, rng) {
     const tpl = CONFIG.notifyTemplates[typeId];
@@ -248,7 +259,7 @@
   function buildNotifyDistractors(rng) {
     const typeId = pick(CONFIG.distractorNotifyTypes, rng);
     const copy = notifyCopyFor(typeId, rng);
-    const corner = pickNotifyCorner(rng);
+    const corner = pickDistractorCorner(rng);
     return [
       {
         kind: "notify",
@@ -619,6 +630,15 @@
     return h;
   }
 
+  /** 文字列の内容ハッシュ（参加者ID・セッションIDをシードに混ぜるため） */
+  function hashString(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i += 1) {
+      h = ((h * 33) ^ str.charCodeAt(i)) | 0;
+    }
+    return h;
+  }
+
   /** Fisher–Yates シャッフル（in-place） */
   function shuffle(list, rng) {
     for (let i = list.length - 1; i > 0; i -= 1) {
@@ -694,8 +714,6 @@
   function buildShapeDistractors(rng, kind = "shape") {
     if (kind === "notify") return buildNotifyDistractors(rng);
     const count = CONFIG.shapeDistractCount;
-    const pad = CONFIG.distractorEdgePadPct;
-    const span = Math.max(1, 100 - pad * 2);
     const pool =
       kind === "illust" ? CONFIG.distractorIllustrations : CONFIG.distractorShapes;
     const out = [];
@@ -704,11 +722,14 @@
         Math.round(
           randRange(rng, CONFIG.distractorSizeMinRem, CONFIG.distractorSizeMaxRem) * 10
         ) / 10;
+      const corner = pickDistractorCorner(rng);
+      const zone = CORNER_ZONES[corner];
       out.push({
         kind,
         shape: pick(pool, rng),
-        xPct: Math.round((pad + rng() * span) * 10) / 10,
-        yPct: Math.round((pad + rng() * span) * 10) / 10,
+        corner,
+        xPct: Math.round(randRange(rng, zone.x0, zone.x1) * 10) / 10,
+        yPct: Math.round(randRange(rng, zone.y0, zone.y1) * 10) / 10,
         sizeRem,
       });
     }
@@ -732,9 +753,7 @@
   function formatDistractorMeta(distractors) {
     return {
       shapes: distractors.map((d) => d.shape).join("|"),
-      positions: distractors
-        .map((d) => (d.kind === "notify" ? d.corner : `${d.xPct},${d.yPct}`))
-        .join("|"),
+      positions: distractors.map((d) => d.corner || "").join("|"),
       sizes: distractors.map((d) => (d.kind === "notify" ? "toast" : d.sizeRem)).join("|"),
     };
   }
@@ -864,7 +883,7 @@
 
       const typeId = pick(CONFIG.distractorNotifyTypes, rng);
       const copy = notifyCopyFor(typeId, rng);
-      const corner = pickNotifyCorner(rng);
+      const corner = pickDistractorCorner(rng);
       const motion = pick(motions, rng);
       const durationSec = Math.round(randRange(rng, 35, 70) * 10) / 10;
       const opacity =
@@ -2348,13 +2367,13 @@
     }
 
     const expRepeats = demo ? CONFIG.demoRepeatsPerDigit : CONFIG.experimentRepeatsPerDigit;
+    // シードは参加者ID・セッションIDの内容から作る。
+    // 以前はIDの「長さ」しか使っておらず、全参加者が条件ごとに同一の
+    // 数字列・妨害スケジュールになっていた。セッションIDはCSVに残るため再現可能。
     const seed = hashSeed(
-      1997,
-      state.participantId.length +
-        conditionKey.length +
-        timingMode.length +
-        state.noGoDigit * 17,
-      demo ? 1 : 0
+      hashString(state.participantId),
+      hashString(state.sessionId),
+      hashString(`${conditionKey}|${timingMode}|${state.noGoDigit}|${demo ? 1 : 0}`)
     );
     const kind = distractorKindFor(conditionKey);
 

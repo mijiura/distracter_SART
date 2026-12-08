@@ -310,6 +310,13 @@ button:disabled {
   top: auto;
 }
 
+.notify-corner-tl {
+  left: max(0.75rem, 2vw);
+  top: max(0.75rem, 2vh);
+  right: auto;
+  bottom: auto;
+}
+
 .notify-toast-icon {
   flex-shrink: 0;
   width: 2.75rem;
@@ -406,6 +413,14 @@ button:disabled {
   bottom: max(0.75rem, 2vh);
   right: auto;
   top: auto;
+}
+
+.steady-item.steady-notify.notify-corner-tl {
+  position: absolute;
+  left: max(0.75rem, 2vw);
+  top: max(0.75rem, 2vh);
+  right: auto;
+  bottom: auto;
 }
 
 /*
