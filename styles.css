@@ -255,6 +255,8 @@ button:disabled {
 /*
   NotifyDistract: メール／SNS 風トースト（日本語・音なし）。角固定。
   app.js createNotifyToastElement() が DOM を生成。
+  カードは白系（iOS風）。図形条件（真白）と輝度コントラストを揃え、
+  「黒い通知 vs 白い図形」の新奇性・目立ちの交絡を避けるため。
 */
 .notify-toast {
   position: absolute;
@@ -264,28 +266,49 @@ button:disabled {
   width: min(28rem, 92vw);
   padding: 1.15rem 1.25rem;
   border-radius: 0.9rem;
-  background: rgba(28, 28, 30, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
-  color: #f2f2f2;
+  background: rgba(245, 245, 247, 0.97);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  color: #141414;
   font-size: 1.15rem;
   line-height: 1.4;
   pointer-events: none;
   z-index: 1;
 }
 
-.notify-toast.notify-pop-in {
-  animation: notify-slide-in 0.35s ease-out;
+/*
+  Async妨害の入り（図形・通知共通）: フェード＋近い側の辺からスライド。
+  条件間で出現過渡（急激さ・動き）を揃えるため、両条件とも同じ 0.22s。
+  独立プロパティ translate を使うので、図形側の transform（中央寄せ・
+  ダイヤの回転）と競合しない。app.js showDistractors() が隅に応じて付ける。
+*/
+.pop-in-from-right {
+  animation: pop-in-from-right 0.22s ease-out;
 }
 
-@keyframes notify-slide-in {
+.pop-in-from-left {
+  animation: pop-in-from-left 0.22s ease-out;
+}
+
+@keyframes pop-in-from-right {
   from {
     opacity: 0;
-    transform: translateX(1.25rem);
+    translate: 1.25rem 0;
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    translate: 0 0;
+  }
+}
+
+@keyframes pop-in-from-left {
+  from {
+    opacity: 0;
+    translate: -1.25rem 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
   }
 }
 
@@ -326,7 +349,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   font-size: 1.55rem;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 .notify-toast-title {
@@ -336,7 +359,7 @@ button:disabled {
 }
 
 .notify-toast-preview {
-  color: #b8b8b8;
+  color: #55565a;
   font-size: 1.05rem;
 }
 

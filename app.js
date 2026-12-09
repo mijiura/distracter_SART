@@ -1309,12 +1309,18 @@
   function showDistractors(distractors) {
     clearDistractors();
     for (const item of distractors) {
+      // 入りのアニメーションは図形・通知で共通（近い側の辺からスライド＋フェード）。
+      // 条件間で出現過渡を揃えるため。CSS: .pop-in-from-{right,left}
+      const popCls =
+        item.corner === "bl" || item.corner === "tl"
+          ? "pop-in-from-left"
+          : "pop-in-from-right";
       if (item.kind === "notify") {
-        el.distractors.appendChild(createNotifyToastElement(item, "notify-pop-in"));
+        el.distractors.appendChild(createNotifyToastElement(item, popCls));
         continue;
       }
       const node = document.createElement("div");
-      node.className = distractorClassName(item);
+      node.className = distractorClassName(item, popCls);
       node.style.setProperty("--x", `${item.xPct}%`);
       node.style.setProperty("--y", `${item.yPct}%`);
       node.style.setProperty("--size", `${item.sizeRem}rem`);
