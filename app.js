@@ -2348,14 +2348,17 @@
    */
   function prepareSession() {
     const demo = el.demo.checked || /[?&]demo=1\b/.test(location.search);
-    const conditionKey = el.condition.value in CONDITION_META ? el.condition.value : "Baseline";
-    const timingRaw = el.timing.value;
-    const timingMode =
-      timingRaw === "Sync" ? "Sync" : timingRaw === "Steady" ? "Steady" : "Async";
+    // 本研究で使うのは Baseline / ShapeDistract / NotifyDistract の Async のみ。
+    // UI側でも他は無効化しているが、念のためここでも許可集合に丸める。
+    const ALLOWED_CONDITIONS = ["Baseline", "ShapeDistract", "NotifyDistract"];
+    const conditionKey = ALLOWED_CONDITIONS.includes(el.condition.value)
+      ? el.condition.value
+      : "Baseline";
+    const timingMode = "Async";
     state.demo = demo;
     state.conditionKey = conditionKey;
     state.timingMode = usesDistractTiming(conditionKey) ? timingMode : "None";
-    state.noGoDigit = readNoGoDigitFromUi();
+    state.noGoDigit = 3; // 本研究では固定（UI側でも他は無効化）
     state.participantId = getOrCreateDeviceId();
     syncDeviceIdDisplays(state.participantId);
     // ISO 時刻の : . を - に置換してファイル名安全にする

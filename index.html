@@ -24,7 +24,7 @@
         <p>
           Robertson et al. (1997) の Sustained Attention to Response Task に合わせた課題です。
           数字 1–9 が出ます。<strong>非ターゲット以外は押す / 非ターゲットは押さない</strong>
-          （既定の非ターゲットは 3。下で変更可）。
+          （非ターゲットは 3）。
         </p>
 
         <p class="note">
@@ -32,36 +32,36 @@
           <strong id="device-id-display">—</strong>
         </p>
 
-        <label for="nogo-digit-select">非ターゲット（押さない数字）</label>
-        <select id="nogo-digit-select">
-          <option value="1">1</option>
-          <option value="2">2</option>
+        <label for="nogo-digit-select" hidden>非ターゲット（押さない数字）</label>
+        <select id="nogo-digit-select" hidden>
+          <option value="1" disabled>1</option>
+          <option value="2" disabled>2</option>
           <option value="3" selected>3（文献と同じ）</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="6">6</option>
-          <option value="7">7</option>
-          <option value="8">8</option>
-          <option value="9">9</option>
+          <option value="4" disabled>4</option>
+          <option value="5" disabled>5</option>
+          <option value="6" disabled>6</option>
+          <option value="7" disabled>7</option>
+          <option value="8" disabled>8</option>
+          <option value="9" disabled>9</option>
         </select>
-        <p class="note">文献比較は非ターゲットが 3 のときのみ本比較対象になります。</p>
+        <p class="note" hidden>本研究では非ターゲットを 3 に固定しています。</p>
 
         <label for="condition-select">条件</label>
         <select id="condition-select">
           <option value="Baseline">Baseline（静穏）</option>
           <option value="ShapeDistract">ShapeDistract（周囲に図形）</option>
-          <option value="IllustDistract">IllustDistract（周囲にイラスト）</option>
-          <option value="AudioDistract">AudioDistract（音声妨害）</option>
+          <option value="IllustDistract" hidden disabled>IllustDistract（周囲にイラスト）</option>
+          <option value="AudioDistract" hidden disabled>AudioDistract（音声妨害）</option>
           <option value="NotifyDistract">NotifyDistract（通知風・日本語）</option>
         </select>
 
         <!-- 妨害条件のときだけ syncDistractOptionsUi() が表示 -->
-        <div id="shape-options" class="hidden">
+        <div id="shape-options" class="hidden" style="display:none">
           <label id="timing-label" for="timing-select">妨害のタイミング</label>
           <select id="timing-select">
             <option value="Async">Async（突発・非同期・長め提示）</option>
-            <option value="Steady">Steady（ゆったり出入り・回転／スライド／透過）</option>
-            <option value="Sync">Sync（数字と同時・試行の一部）</option>
+            <option value="Steady" disabled>Steady（ゆったり出入り・回転／スライド／透過）</option>
+            <option value="Sync" disabled>Sync（数字と同時・試行の一部）</option>
           </select>
           <p id="timing-note" class="note">
             Async＝突発的に図形が出現／消失。Steady＝大きな図形がゆっくり現れ・消え、動きも都度ランダム（変化は常にゆったり）。Sync＝数字と同時の比較用。
