@@ -44,6 +44,8 @@ Response: Space / Enter / tap the screen.
 
 Demo mode shortens the experimental block.
 
+ShapeDistract and NotifyDistract are matched on low-level properties so that only semantic/contextual content differs: same four-corner position distribution (bottom-right weighted), same luminance (white shapes vs. light iOS-style notification card on black), same area (shape fixed at 12.8rem square ≈ notification card 28rem × 5.9rem), and same entry animation (0.22s fade + slide from the nearest edge). Per-shape area still varies by shape type (circle/triangle/diamond < square), randomized within the shape condition.
+
 Results are **not** shown immediately after a block. The end screen only confirms saving and offers the CSV download; summaries, literature comparison, and self-comparison are viewed from the start screen via 「成績を見る」 (select a session row to see its detail).
 
 ## Data (stays on the user’s device)

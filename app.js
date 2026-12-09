@@ -107,8 +107,12 @@
     steadyAudioLeadInMs: 800,
     steadyAudioTailMs: 1500,
     distractorEdgePadPct: 4, // 画面端からの余白%。大きくすると中央寄りに集まる
-    distractorSizeMinRem: 1.2, // CSS --size の下限（rem）
-    distractorSizeMaxRem: 6.5, // 上限。数字より大きくてよい（Asyncの設計意図）
+    // 図形サイズは固定。通知カード実測 28rem × 5.9rem（面積約165rem²）と
+    // 面積を合わせた一辺 12.8rem（12.8² ≈ 164）。条件間で面積・輝度・位置・
+    // 出現過渡を統一し、意味内容のみを操作するため。ばらつきも付けない
+    // （通知側にサイズのばらつきがないため）。
+    distractorSizeMinRem: 12.8, // CSS --size の下限（rem）
+    distractorSizeMaxRem: 12.8, // 上限（下限と同値＝固定）
     blockPreambleMs: 800, // ブロック開始〜最初の数字までの空白
     asyncDurationMinMs: 400, // Async図形の表示時間の下限（数字250msより長く散らす）
     asyncDurationMaxMs: 2800, // 上限。長くすると重なり試行が増えやすい
@@ -236,12 +240,13 @@
     return "tl";
   }
 
-  // 隅ラベル → 図形中心の座標範囲（%）。通知トーストが占める隅の領域に合わせる。
+  // 隅ラベル → 図形中心の座標範囲（%）。通知トーストが占める隅の領域に合わせ、
+  // 12.8rem の図形が画面からはみ出さない範囲に狭めてある。
   const CORNER_ZONES = {
-    br: { x0: 80, x1: 93, y0: 80, y1: 92 },
-    tr: { x0: 80, x1: 93, y0: 8, y1: 20 },
-    bl: { x0: 7, x1: 20, y0: 80, y1: 92 },
-    tl: { x0: 7, x1: 20, y0: 8, y1: 20 },
+    br: { x0: 80, x1: 86, y0: 82, y1: 86 },
+    tr: { x0: 80, x1: 86, y0: 14, y1: 18 },
+    bl: { x0: 14, x1: 20, y0: 82, y1: 86 },
+    tl: { x0: 14, x1: 20, y0: 14, y1: 18 },
   };
 
   function notifyCopyFor(typeId, rng) {
