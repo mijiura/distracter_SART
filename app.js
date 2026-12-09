@@ -143,7 +143,7 @@
   // stimulus + mask。どちらかを変えると自動で追従（試行テンポ・所要時間に直結）
   CONFIG.soaMs = CONFIG.stimulusDurationMs + CONFIG.maskDurationMs;
 
-  // --- 文献参照値（renderStats / #norm-compare）。数値を変えると比較文が変わる ---
+  // --- 文献参照値（成績画面 #norm-compare）。数値を変えると比較文が変わる ---
   // 本比較が出る条件: Baseline かつ demo OFF かつ No-Go 試行数 === noGoTrials
   const NORMS = {
     manly2000: {
@@ -322,6 +322,7 @@
     start: document.getElementById("btn-start"),
     historyBtn: document.getElementById("btn-history"),
     historyList: document.getElementById("history-list"),
+    resultDetail: document.getElementById("result-detail"),
     historyRefresh: document.getElementById("btn-history-refresh"),
     historyClear: document.getElementById("btn-history-clear"),
     historyBack: document.getElementById("btn-history-back"),
@@ -372,7 +373,7 @@
     if (el.historyDeviceIdDisplay) el.historyDeviceIdDisplay.textContent = id;
   }
 
-  // --- 1セッション分の状態。prepareSession / runBlock / renderStats が読み書き ---
+  // --- 1セッション分の状態。prepareSession / runBlock / finalizeSession が読み書き ---
   const state = {
     participantId: "U000000", // getOrCreateDeviceId() で上書き（CSV / localStorage の participant_id）
     sessionId: "",
@@ -1692,7 +1693,7 @@
    * 1ブロック実行。show("task") で課題画面へ。
    * Async → playAsyncDistractors を並行起動
    * Steady → playSteadyDistractors（ゆったり出入り）を並行起動
-   * blockIndex: 0=練習 / 1=本試行（renderStats は block_index===1 だけ集計）
+   * blockIndex: 0=練習 / 1=本試行（finalizeSession は block_index===1 だけ集計）
    */
   async function runBlock(trials, blockIndex, asyncEvents, steadyEvents, audioEvents) {
     show("task");
@@ -1745,7 +1746,7 @@
     state.activeAudioWindows = [];
   }
 
-  // --- 集計・表示（終了画面 #stats / 比較ボックス） ---
+  // --- 集計・保存・成績表示（成績画面 #stats / 比較ボックス。課題直後には表示しない） ---
 
   /**
    * 本試行ログから主要指標を計算する。
@@ -1943,13 +1944,15 @@
   }
 
   /**
-   * 終了画面 #self-compare: 過去の多様条件セッションを表で並べ、今回との差分を出す。
-   * 先頭行＝今回。以降は新しい順（デモ除外、最大12件）。
+   * 成績画面 #self-compare: 選択セッションを基準に、過去の多様条件セッションとの差分を出す。
+   * 先頭行＝選択中。以降は新しい順（デモ除外、最大12件）。
    */
   function renderSelfCompare(current) {
     if (!el.selfCompare) return;
-    const priorBaseline = findPriorBaseline(state.participantId, state.sessionId);
-    const past = sessionsForParticipant(state.participantId, { includeDemo: false }).filter(
+    const pid = current.participantId;
+    const priorBaseline = findPriorBaseline(pid, current.id);
+    const priorBaselineOtherDay = findPriorBaselineOtherDay(pid, current.id, current.dateLocal);
+    const past = sessionsForParticipant(pid, { includeDemo: false }).filter(
       (r) => r.id !== current.id
     );
     const shown = past.slice(0, 12);
@@ -1957,7 +1960,7 @@
     if (!shown.length) {
       el.selfCompare.innerHTML = `
         <p>
-          まだこの参加者ID（<strong>${state.participantId}</strong>）の過去セッションがありません。
+          まだこの参加者ID（<strong>${pid}</strong>）の他のセッションがありません。
           Baseline や各妨害条件を繰り返すと、ここに条件横断の表が出ます。
         </p>
         <p class="note">保存先: このブラウザの localStorage（サーバなし）。デモは自己比較表から除外します。</p>
@@ -1967,7 +1970,7 @@
 
     const currentRow = `
       <tr class="is-current">
-        <td>今回<br /><span class="note">${current.dateLocal}</span></td>
+        <td>選択中<br /><span class="note">${current.dateLocal}</span></td>
         <td>${formatConditionLabel(current)}</td>
         <td>${fmtPct(current.commissionRate)}<br /><span class="note">${current.commissionCount}/${current.nogo}</span></td>
         <td>${fmtPct(current.omissionRate)}</td>
@@ -2000,14 +2003,19 @@
 
     const baselineHint = priorBaseline
       ? `直近 Baseline: ${priorBaseline.dateLocal} — CE ${fmtPct(priorBaseline.commissionRate)} / OE ${fmtPct(priorBaseline.omissionRate)} / RT ${fmtMs(priorBaseline.rtMean)}（ΔCE ${fmtDeltaPct(current.commissionRate, priorBaseline.commissionRate)}）。`
-      : "まだ Baseline がありません。妨害なしを1回取ると個人内の基準がはっきりします。";
+      : current.condition === "Baseline"
+        ? "選択中が Baseline です。他の Baseline はまだありません。"
+        : "まだ Baseline がありません。妨害なしを1回取ると個人内の基準がはっきりします。";
+    const otherDayHint = priorBaselineOtherDay
+      ? `別日 Baseline: ${priorBaselineOtherDay.dateLocal} — CE ${fmtPct(priorBaselineOtherDay.commissionRate)}（ΔCE ${fmtDeltaPct(current.commissionRate, priorBaselineOtherDay.commissionRate)}）。`
+      : "";
 
     el.selfCompare.innerHTML = `
       <p>
-        参加者 <strong>${state.participantId}</strong> の過去セッション（新しい順・最大12・デモ除外）。
-        差分列は <strong>今回 − 過去</strong>（CE/OE の増加は赤寄り）。
+        参加者 <strong>${pid}</strong> の他セッション（新しい順・最大12・デモ除外）。
+        差分列は <strong>選択中 − 過去</strong>（CE/OE の増加は赤寄り）。
       </p>
-      <p class="note">${baselineHint}</p>
+      <p class="note">${baselineHint}${otherDayHint}</p>
       <div class="compare-table-wrap">
         <table class="compare-table">
           <thead>
@@ -2029,67 +2037,71 @@
         </table>
       </div>
       <p class="note">
-        診断ではありません。条件・タイミング・試行数が違う行は参考比較です。全件は「保存履歴」から。
+        診断ではありません。条件・タイミング・試行数が違う行は参考比較です。
       </p>
     `;
   }
 
   /**
    * 文献（妨害なし健常）との比較表。条件が合わなくても数値は表で見せ、適用可否をバナーで示す。
+   * record は保存済みセッション要約（buildSessionRecord の形）。
    */
-  function renderLitCompare(summary, { isBaseline, timingLabel }) {
+  function renderLitCompare(record) {
     if (!el.normCompare) return;
     const manly = NORMS.manly2000;
     const rob = NORMS.robertson1997;
     const manlyRate = manly.commissionMean / manly.noGoTrials;
     const robRate = rob.commissionMean / rob.noGoTrials;
-    const classicNoGo = state.noGoDigit === 3;
+    const isBaseline = record.condition === "Baseline";
+    const classicNoGo = record.noGoDigit === 3;
+    const timingLabel =
+      record.timingMode && record.timingMode !== "None" ? record.timingMode : "—";
     const applicable =
       isBaseline &&
-      !state.demo &&
+      !record.demo &&
       classicNoGo &&
-      summary.nogo === manly.noGoTrials;
+      record.nogo === manly.noGoTrials;
 
     let banner;
     if (applicable) {
       banner = `<p class="compare-banner is-ok">本比較対象です（Baseline・デモOFF・非ターゲット3・No-Go試行 ${manly.noGoTrials}）。下表は健常報告との概算です。</p>`;
     } else if (!isBaseline) {
-      banner = `<p class="compare-banner">参考表示のみ。文献値は<strong>妨害なし（Baseline）</strong>前提です。いまは <strong>${state.conditionKey}</strong>（${timingLabel}）のため本比較対象外です。</p>`;
+      banner = `<p class="compare-banner">参考表示のみ。文献値は<strong>妨害なし（Baseline）</strong>前提です。選択中は <strong>${record.condition}</strong>（${timingLabel}）のため本比較対象外です。</p>`;
     } else if (!classicNoGo) {
-      banner = `<p class="compare-banner">参考表示のみ。文献は非ターゲット <strong>3</strong> 前提です。いまは非ターゲット <strong>${state.noGoDigit}</strong> のため本比較対象外です。</p>`;
-    } else if (state.demo || summary.nogo !== manly.noGoTrials) {
-      banner = `<p class="compare-banner">参考表示のみ。文献は No-Go ${manly.noGoTrials} 回前提です。いまは No-Go=${summary.nogo}${state.demo ? "（デモ）" : ""}のため本比較対象外です。</p>`;
+      banner = `<p class="compare-banner">参考表示のみ。文献は非ターゲット <strong>3</strong> 前提です。選択中は非ターゲット <strong>${record.noGoDigit}</strong> のため本比較対象外です。</p>`;
+    } else if (record.demo || record.nogo !== manly.noGoTrials) {
+      banner = `<p class="compare-banner">参考表示のみ。文献は No-Go ${manly.noGoTrials} 回前提です。選択中は No-Go=${record.nogo}${record.demo ? "（デモ）" : ""}のため本比較対象外です。</p>`;
     } else {
       banner = `<p class="compare-banner">参考表示のみ。</p>`;
     }
 
     const z =
       applicable && manly.commissionSd > 0
-        ? (summary.commissionCount - manly.commissionMean) / manly.commissionSd
+        ? (record.commissionCount - manly.commissionMean) / manly.commissionSd
         : NaN;
     const zText = Number.isFinite(z) ? z.toFixed(2) : "—";
 
     const dCountManly = applicable
       ? (() => {
-          const d = summary.commissionCount - manly.commissionMean;
+          const d = record.commissionCount - manly.commissionMean;
           const sign = d > 0 ? "+" : "";
           return `${sign}${d.toFixed(2)} 件`;
         })()
       : "—";
     const dRateManly = applicable
-      ? fmtDeltaPct(summary.commissionRate, manlyRate)
+      ? fmtDeltaPct(record.commissionRate, manlyRate)
       : "—";
     const dRtManly =
-      applicable && Number.isFinite(summary.rtMean)
+      applicable && Number.isFinite(record.rtMean)
         ? (() => {
-            const d = Math.round(summary.rtMean * 1000 - manly.goRtMeanMs);
+            const d = Math.round(record.rtMean * 1000 - manly.goRtMeanMs);
             const sign = d > 0 ? "+" : "";
             return `${sign}${d} ms`;
           })()
         : "—";
 
     const youCeClass = applicable
-      ? deltaClass(summary.commissionCount, manly.commissionMean, { higherWorse: true })
+      ? deltaClass(record.commissionCount, manly.commissionMean, { higherWorse: true })
       : "delta-neutral";
 
     el.normCompare.innerHTML = `
@@ -2099,7 +2111,7 @@
           <thead>
             <tr>
               <th>指標</th>
-              <th>あなた（今回）</th>
+              <th>あなた（選択セッション）</th>
               <th>Manly ら 2000<br /><span class="note">健常 N≈109</span></th>
               <th>Robertson ら 1997<br /><span class="note">コントロール</span></th>
               <th>差分（あなた − Manly）</th>
@@ -2108,28 +2120,28 @@
           <tbody>
             <tr>
               <td>Commission 件数</td>
-              <td class="${youCeClass}"><strong>${summary.commissionCount}</strong> / ${summary.nogo}</td>
+              <td class="${youCeClass}"><strong>${record.commissionCount}</strong> / ${record.nogo}</td>
               <td>${manly.commissionMean} ± ${manly.commissionSd}<br /><span class="note">/ ${manly.noGoTrials}</span></td>
               <td>${rob.commissionMean} ± ${rob.commissionSd}<br /><span class="note">/ ${rob.noGoTrials}</span></td>
               <td>${applicable ? fmtDeltaCell(dCountManly, youCeClass) : "—"}</td>
             </tr>
             <tr>
               <td>Commission 率</td>
-              <td>${fmtPct(summary.commissionRate)}</td>
+              <td>${fmtPct(record.commissionRate)}</td>
               <td>${fmtPct(manlyRate)}</td>
               <td>${fmtPct(robRate)}</td>
-              <td>${applicable ? fmtDeltaCell(dRateManly, deltaClass(summary.commissionRate, manlyRate, { higherWorse: true })) : "—"}</td>
+              <td>${applicable ? fmtDeltaCell(dRateManly, deltaClass(record.commissionRate, manlyRate, { higherWorse: true })) : "—"}</td>
             </tr>
             <tr>
               <td>正答 Go RT 平均</td>
-              <td>${fmtMs(summary.rtMean)}</td>
+              <td>${fmtMs(record.rtMean)}</td>
               <td>${manly.goRtMeanMs} ms</td>
               <td>—</td>
               <td>${dRtManly}</td>
             </tr>
             <tr>
               <td>Manly z（件数）</td>
-              <td colspan="3">${applicable ? describeVsManly(summary.commissionCount) : "条件不一致のため算出しません"}</td>
+              <td colspan="3">${applicable ? describeVsManly(record.commissionCount) : "条件不一致のため算出しません"}</td>
               <td><strong>${zText}</strong></td>
             </tr>
           </tbody>
@@ -2141,29 +2153,39 @@
     `;
   }
 
+  // 成績画面で選択中のセッション id（行クリックで切替。未選択なら最新を選ぶ）
+  let selectedSessionId = null;
+
   /**
-   * 履歴画面 #history-list に表を描画（中身は HTML 生成、見た目は .history-list）。
+   * 成績画面 #history-list に一覧を描画し、選択行の詳細（集計・文献比較・自己比較）を出す。
    * includeDemo:true なのでデモも一覧に出る（自己比較の既定はデモ除外）。
+   * 行はクリックまたは Enter / Space で選択でき、選択行はハイライトする。
    */
   function renderHistoryList() {
     const pid = state.participantId || getOrCreateDeviceId();
     syncDeviceIdDisplays(pid);
     const rows = sessionsForParticipant(pid, { includeDemo: true });
     if (!rows.length) {
+      selectedSessionId = null;
       el.historyList.innerHTML = `<p>${pid} の保存セッションはありません。</p>`;
+      if (el.resultDetail) el.resultDetail.classList.add("hidden");
       return;
     }
+    if (!rows.some((r) => r.id === selectedSessionId)) {
+      selectedSessionId = rows[0].id; // 既定は最新セッション
+    }
     const body = rows
-      .map(
-        (r) => `
-      <tr>
+      .map((r) => {
+        const selected = r.id === selectedSessionId;
+        return `
+      <tr class="history-row${selected ? " is-selected" : ""}" data-session-id="${r.id}" tabindex="0" aria-selected="${selected}">
         <td>${r.dateLocal}<br /><span class="note">${String(r.savedAt).slice(11, 19)}</span></td>
         <td>${r.condition}${r.timingMode && r.timingMode !== "None" ? `<br /><span class="note">${r.timingMode}</span>` : ""}${r.noGoDigit != null ? `<br /><span class="note">NoGo=${r.noGoDigit}</span>` : ""}${r.demo ? "<br /><span class=\"note\">demo</span>" : ""}</td>
         <td>${fmtPct(r.commissionRate)}<br /><span class="note">${r.commissionCount}/${r.nogo}</span></td>
         <td>${fmtPct(r.omissionRate)}</td>
         <td>${fmtMs(r.rtMean)}</td>
-      </tr>`
-      )
+      </tr>`;
+      })
       .join("");
     el.historyList.innerHTML = `
       <table>
@@ -2179,6 +2201,8 @@
         <tbody>${body}</tbody>
       </table>
     `;
+    const selected = rows.find((r) => r.id === selectedSessionId);
+    if (selected) renderResultDetail(selected);
   }
 
   /** Commission 件数を Manly 平均±1SD でざっくり言い換える */
@@ -2202,44 +2226,53 @@
   }
 
   /**
-   * 終了画面の本体（runExperiment の最後）:
-   * 1) 集計 2) localStorage 保存 3) 文献比較表 4) 自己比較表
+   * 本試行の集計を localStorage へ保存する（runExperiment の最後）。
+   * 成績は課題直後の終了画面には表示しない。表示は初期画面の「成績を見る」から。
    */
-  function renderStats() {
+  function finalizeSession() {
     const exp = state.logs.filter((r) => r.block_index === 1);
     const s = summarize(exp);
-    const timingLabel = usesDistractTiming(state.conditionKey)
-      ? state.timingMode
-      : "—";
-    const isBaseline = state.conditionKey === "Baseline";
     const record = buildSessionRecord(s);
     upsertSessionRecord(record);
+    selectedSessionId = record.id; // 次に成績画面を開いたとき今回分が選択されている
+    return record;
+  }
+
+  /**
+   * 成績画面の詳細部（#result-detail）: 選択セッションの集計・文献比較・自己比較を描く。
+   * record は保存済みセッション要約（buildSessionRecord の形）。
+   */
+  function renderResultDetail(record) {
+    if (el.resultDetail) el.resultDetail.classList.remove("hidden");
     const distractNoun =
-      state.conditionKey === "IllustDistract"
+      record.condition === "IllustDistract"
         ? "イラスト"
-        : state.conditionKey === "NotifyDistract"
+        : record.condition === "NotifyDistract"
           ? "通知"
-          : state.conditionKey === "AudioDistract"
+          : record.condition === "AudioDistract"
             ? "音声"
             : "図形";
+    const timingLabel =
+      record.timingMode && record.timingMode !== "None" ? record.timingMode : "—";
+    const nogo = record.noGoDigit;
 
-    const nogo = state.noGoDigit;
     el.stats.innerHTML = `
-      <div><span>条件</span><span>${state.conditionKey}</span></div>
+      <div><span>日時</span><span>${record.dateLocal} ${String(record.savedAt || "").slice(11, 19)}</span></div>
+      <div><span>条件</span><span>${record.condition}${record.demo ? "（デモ）" : ""}</span></div>
       <div><span>非ターゲット</span><span>${nogo}（押さない数字）</span></div>
       <div><span>妨害タイミング</span><span>${timingLabel}</span></div>
-      <div><span>試行数</span><span>${s.n}（No-Go=${s.nogo}）</span></div>
-      <div><span>${distractNoun}と重なった試行（突発）</span><span>${s.withDistract}</span></div>
-      <div><span>定常${distractNoun}あり試行</span><span>${s.withSteady}</span></div>
-      <div><span>Commission（${nogo}で押した）</span><span>${s.commissionCount} / ${s.nogo}（${fmtPct(s.commissionRate)}）</span></div>
-      <div><span>Omission（${nogo}以外で押さなかった）</span><span>${s.omissionCount}（${fmtPct(s.omissionRate)}）</span></div>
-      <div><span>正答Go RT 平均</span><span>${fmtMs(s.rtMean)}</span></div>
-      <div><span>正答Go RT SD</span><span>${fmtMs(s.rtSd)}</span></div>
-      <div><span>正答Go RT CV</span><span>${fmtCv(s.rtCv)}</span></div>
-      <div><span>端末へ保存</span><span>localStorage（${state.participantId}）</span></div>
+      <div><span>試行数</span><span>${record.n}（No-Go=${record.nogo}）</span></div>
+      <div><span>${distractNoun}と重なった試行（突発）</span><span>${record.withDistract}</span></div>
+      <div><span>定常${distractNoun}あり試行</span><span>${record.withSteady}</span></div>
+      <div><span>Commission（${nogo}で押した）</span><span>${record.commissionCount} / ${record.nogo}（${fmtPct(record.commissionRate)}）</span></div>
+      <div><span>Omission（${nogo}以外で押さなかった）</span><span>${record.omissionCount}（${fmtPct(record.omissionRate)}）</span></div>
+      <div><span>正答Go RT 平均</span><span>${fmtMs(record.rtMean)}</span></div>
+      <div><span>正答Go RT SD</span><span>${fmtMs(record.rtSd)}</span></div>
+      <div><span>正答Go RT CV</span><span>${fmtCv(record.rtCv)}</span></div>
+      <div><span>端末へ保存</span><span>localStorage（${record.participantId}）</span></div>
     `;
 
-    renderLitCompare(s, { isBaseline, timingLabel });
+    renderLitCompare(record);
     renderSelfCompare(record);
   }
 
@@ -2326,7 +2359,7 @@
     show("rest");
   }
 
-  /** 本試行 → renderStats → #screen-done */
+  /** 本試行 → finalizeSession（保存のみ）→ #screen-done（成績は表示しない） */
   async function runExperiment() {
     if (state.running) return;
     state.running = true;
@@ -2338,7 +2371,7 @@
       state.expAudioEvents
     );
     state.running = false;
-    renderStats();
+    finalizeSession();
     show("done");
   }
 
@@ -2456,10 +2489,26 @@
     prepareSession();
     show("instruct");
   });
-  el.historyBtn.addEventListener("click", () => {  // 保存一覧
+  el.historyBtn.addEventListener("click", () => {  // 成績を見る
     state.participantId = getOrCreateDeviceId();
     renderHistoryList();
     show("history");
+  });
+  // 成績一覧の行選択（クリック / Enter / Space）。選択行の詳細を下に描く
+  function selectHistoryRow(row) {
+    if (!row || !row.dataset.sessionId) return;
+    selectedSessionId = row.dataset.sessionId;
+    renderHistoryList();
+  }
+  el.historyList.addEventListener("click", (e) => {
+    selectHistoryRow(e.target.closest("tr.history-row"));
+  });
+  el.historyList.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const row = e.target.closest("tr.history-row");
+    if (!row) return;
+    e.preventDefault();
+    selectHistoryRow(row);
   });
   el.historyRefresh.addEventListener("click", renderHistoryList);
   el.historyClear.addEventListener("click", () => {

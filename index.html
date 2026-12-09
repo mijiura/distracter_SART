@@ -7,7 +7,7 @@
   app.js     … 実験進行・反応・集計・CSV / localStorage
 
   流れ: start → instruct → task（練習）→ rest → task（本試行）→ done
-        start ↔ history
+        start ↔ history（成績。課題直後には成績を表示しない）
 -->
 <html lang="ja">
   <head>
@@ -80,27 +80,100 @@
         </div>
         <div class="row">
           <button id="btn-start" type="button">次へ</button>
-          <button id="btn-history" class="secondary" type="button">保存履歴</button>
+          <button id="btn-history" class="secondary" type="button">成績を見る</button>
         </div>
         <p class="note">
           反応はスペース／クリック／タップ。本試行は約 4.3 分（225試行）。
-          終了後の集計は<strong>このブラウザの localStorage</strong>にも保存し、自分の Baseline と比較できます（サーバなし）。
+          集計は<strong>このブラウザの localStorage</strong>に保存されます（サーバなし）。
+          成績は課題の直後には表示されず、この画面の「成績を見る」から確認できます。
         </p>
       </section>
 
-      <!-- 履歴: renderHistoryList() が #history-list を埋める -->
+      <!-- 成績: renderHistoryList() が #history-list を埋め、行選択で #result-detail を描く -->
       <section id="screen-history" class="panel hidden">
-        <h1>保存履歴（このブラウザ）</h1>
+        <h1>成績（このブラウザ）</h1>
         <p class="note">
           この端末ID（<strong id="history-device-id-display">—</strong>）のセッションのみ表示します。
           別PC・別ブラウザでは見えません。
           <strong>この端末のブラウザデータを消すと消えます</strong>。
+          一覧の行を選ぶと、そのセッションの集計と比較が下に出ます。
         </p>
         <div id="history-list" class="history-list"></div>
         <div class="row">
           <button id="btn-history-refresh" type="button">表示を更新</button>
           <button id="btn-history-clear" class="secondary" type="button">この端末の履歴を消す</button>
           <button id="btn-history-back" class="secondary" type="button">戻る</button>
+        </div>
+
+        <!-- 選択セッションの詳細: #stats / #norm-compare / #self-compare は app.js が埋める -->
+        <div id="result-detail" class="hidden">
+          <h2 class="subhead">選択セッションの集計</h2>
+          <p class="note">診断ではありません。主要指標は非ターゲットでの押し間違い（Commission）です。</p>
+          <div id="stats" class="stats"></div>
+
+          <h2 class="subhead">文献（健常・妨害なし）との比較</h2>
+          <div id="norm-compare" class="norm-box"></div>
+
+          <h2 class="subhead">過去セッションとの自己比較（多様条件）</h2>
+          <div id="self-compare" class="norm-box"></div>
+
+          <h2 class="subhead">この比較の前提</h2>
+          <ul class="caveats">
+            <li>
+              参照値は<strong>妨害刺激なし（Baseline）</strong>の SART 研究からのものです。
+              ShapeDistract / NotifyDistract など妨害あり条件には当てはまりません。
+            </li>
+            <li>年齢帯別の規範は使いません（全体の健常報告との概算比較のみ）。</li>
+            <li>速さ優先だと Commission が増えやすいです（速さ–正確さのトレードオフ）。</li>
+          </ul>
+
+          <h2 class="subhead">Robertson et al.（1997）との主な相違</h2>
+          <ul class="caveats">
+            <li>
+              <strong>共通点:</strong> 数字 250 ms＋マスク 900 ms（SOA 1150 ms）、数字 1–9、
+              非ターゲット（原研究は 3）で抑制、5 段階の文字サイズ、本試行 225（各数字 25 回）。
+            </li>
+            <li>
+              <strong>非ターゲット数字:</strong> 本テストでは原研究と同じ3に固定しています。
+            </li>
+            <li>
+              <strong>環境:</strong> 原研究は実験室の専用 PC・反応キー。
+              本テストはブラウザ（画面サイズ・視距離・入力装置が人ごとに異なる）。
+            </li>
+            <li>
+              <strong>反応:</strong> 本テストはスペース／Enter／クリック／タップ。
+              原研究のキー操作とはデバイスが異なる。
+            </li>
+            <li>
+              <strong>フォント・マスク:</strong> Web の CSS 描画であり、原研究のピクセル／印刷サイズと完全一致ではない。
+            </li>
+            <li>
+              <strong>デモモード:</strong> 試行数が少ないため、文献の「25 回の No-Go」前提の比較は行いません。
+            </li>
+          </ul>
+
+          <h2 class="subhead">ソース（論文）</h2>
+          <ul class="sources">
+            <li>
+              Robertson, I. H., Manly, T., Andrade, J., Baddeley, B. T., &amp; Yiend, J. (1997).
+              ‘Oops!’: Performance correlates of everyday attentional failures in traumatic brain injured and normal subjects.
+              <em>Neuropsychologia, 35</em>(6), 747–758.
+              <br />
+              <a href="https://doi.org/10.1016/S0028-3932(97)00015-8" target="_blank" rel="noopener noreferrer"
+                >https://doi.org/10.1016/S0028-3932(97)00015-8</a
+              >
+            </li>
+            <li>
+              Manly, T., Davison, B., Heutink, J., Galloway, M., &amp; Robertson, I. H. (2000).
+              Not enough time or not enough attention? Speed, error and self-maintained control in the Sustained Attention to Response Test (SART).
+              <em>Clinical Neuropsychological Assessment, 3</em>, 167–177.
+              （健常 N=109 のプール統計。Commission 平均の主な参照）
+              <br />
+              <a href="https://www.mrc-cbu.cam.ac.uk/publications/articles/4107/" target="_blank" rel="noopener noreferrer"
+                >https://www.mrc-cbu.cam.ac.uk/publications/articles/4107/</a
+              >
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -139,79 +212,12 @@
         </div>
       </section>
 
-      <!-- 終了: #stats / #self-compare / #norm-compare は app.js が埋める -->
+      <!-- 終了: 成績はここでは表示しない（初期画面の「成績を見る」から確認）。
+           保存済みの旨と CSV 保存のみ -->
       <section id="screen-done" class="panel hidden">
         <h1>終了</h1>
-        <p>
-          本試行の集計です。<strong>診断ではありません。</strong>
-          主要指標は非ターゲットでの押し間違い（Commission）です。
-        </p>
-        <div id="stats" class="stats"></div>
-
-        <h2 class="subhead">文献（健常・妨害なし）との比較</h2>
-        <div id="norm-compare" class="norm-box"></div>
-
-        <h2 class="subhead">過去セッションとの自己比較（多様条件）</h2>
-        <div id="self-compare" class="norm-box"></div>
-
-        <h2 class="subhead">この比較の前提</h2>
-        <ul class="caveats">
-          <li>
-            参照値は<strong>妨害刺激なし（Baseline）</strong>の SART 研究からのものです。
-            ShapeDistract / NotifyDistract など妨害あり条件には当てはまりません。
-          </li>
-          <li>年齢帯別の規範は使いません（全体の健常報告との概算比較のみ）。</li>
-          <li>速さ優先だと Commission が増えやすいです（速さ–正確さのトレードオフ）。</li>
-        </ul>
-
-        <h2 class="subhead">Robertson et al.（1997）との主な相違</h2>
-        <ul class="caveats">
-          <li>
-            <strong>共通点:</strong> 数字 250 ms＋マスク 900 ms（SOA 1150 ms）、数字 1–9、
-            非ターゲット（原研究は 3）で抑制、5 段階の文字サイズ、本試行 225（各数字 25 回）。
-          </li>
-          <li>
-            <strong>非ターゲット数字:</strong> 本テストでは原研究と同じ3に固定しています。
-          </li>
-          <li>
-            <strong>環境:</strong> 原研究は実験室の専用 PC・反応キー。
-            本テストはブラウザ（画面サイズ・視距離・入力装置が人ごとに異なる）。
-          </li>
-          <li>
-            <strong>反応:</strong> 本テストはスペース／Enter／クリック／タップ。
-            原研究のキー操作とはデバイスが異なる。
-          </li>
-          <li>
-            <strong>フォント・マスク:</strong> Web の CSS 描画であり、原研究のピクセル／印刷サイズと完全一致ではない。
-          </li>
-          <li>
-            <strong>デモモード:</strong> 試行数が少ないため、文献の「25 回の No-Go」前提の比較は行いません。
-          </li>
-        </ul>
-
-        <h2 class="subhead">ソース（論文）</h2>
-        <ul class="sources">
-          <li>
-            Robertson, I. H., Manly, T., Andrade, J., Baddeley, B. T., &amp; Yiend, J. (1997).
-            ‘Oops!’: Performance correlates of everyday attentional failures in traumatic brain injured and normal subjects.
-            <em>Neuropsychologia, 35</em>(6), 747–758.
-            <br />
-            <a href="https://doi.org/10.1016/S0028-3932(97)00015-8" target="_blank" rel="noopener noreferrer"
-              >https://doi.org/10.1016/S0028-3932(97)00015-8</a
-            >
-          </li>
-          <li>
-            Manly, T., Davison, B., Heutink, J., Galloway, M., &amp; Robertson, I. H. (2000).
-            Not enough time or not enough attention? Speed, error and self-maintained control in the Sustained Attention to Response Test (SART).
-            <em>Clinical Neuropsychological Assessment, 3</em>, 167–177.
-            （健常 N=109 のプール統計。Commission 平均の主な参照）
-            <br />
-            <a href="https://www.mrc-cbu.cam.ac.uk/publications/articles/4107/" target="_blank" rel="noopener noreferrer"
-              >https://www.mrc-cbu.cam.ac.uk/publications/articles/4107/</a
-            >
-          </li>
-        </ul>
-
+        <p>課題は終了しました。データは<strong>このブラウザに保存済み</strong>です。</p>
+        <p class="note">CSVの保存もお願いします。</p>
         <div class="row">
           <button id="btn-download" type="button">CSVを保存</button>
           <button id="btn-restart" class="secondary" type="button">最初に戻る</button>

@@ -44,6 +44,8 @@ Response: Space / Enter / tap the screen.
 
 Demo mode shortens the experimental block.
 
+Results are **not** shown immediately after a block. The end screen only confirms saving and offers the CSV download; summaries, literature comparison, and self-comparison are viewed from the start screen via 「成績を見る」 (select a session row to see its detail).
+
 ## Data (stays on the user’s device)
 
 1. **CSV** — optional download of trial-level log (`participant_id` = auto device ID)  

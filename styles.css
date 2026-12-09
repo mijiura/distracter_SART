@@ -602,7 +602,7 @@ button:disabled {
   display: none !important;
 }
 
-/* ----- 終了画面の指標一覧 ----- */
+/* ----- 成績画面の指標一覧 ----- */
 .stats {
   margin-top: 1rem;
   font-variant-numeric: tabular-nums; /* 数字の桁揃え */
@@ -739,7 +739,7 @@ button:disabled {
   color: #c5d9ff;
 }
 
-/* 履歴画面（#history-list ← renderHistoryList() が <table> を生成） */
+/* 成績画面（#history-list ← renderHistoryList() が <table> を生成） */
 .history-list {
   margin-top: 0.85rem;
   font-size: 0.88rem;
@@ -765,4 +765,23 @@ button:disabled {
 .history-list th {
   color: #ddd;
   font-weight: 600;
+}
+
+/* 成績一覧の行選択（クリック / Enter / Space）。選択行は青くハイライト */
+.history-list tr.history-row {
+  cursor: pointer;
+}
+
+.history-list tr.history-row:hover td {
+  background: #1a1d24;
+}
+
+.history-list tr.history-row.is-selected td {
+  background: #1d3557;
+  color: #fff;
+}
+
+.history-list tr.history-row:focus-visible {
+  outline: 2px solid #6ea8fe;
+  outline-offset: -2px;
 }
