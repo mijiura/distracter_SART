@@ -1670,6 +1670,11 @@
     state.logs.push({
       participant_id: state.participantId,
       session_id: state.sessionId,
+      screen_width: window.screen ? window.screen.width : "",
+      screen_height: window.screen ? window.screen.height : "",
+      viewport_width: window.innerWidth || "",
+      viewport_height: window.innerHeight || "",
+      device_pixel_ratio: window.devicePixelRatio || "",
       paradigm: CONFIG.paradigm,
       block_index: blockIndex, // 0=practice, 1=experiment
       trial_index: trial.trialIndex,
@@ -2303,6 +2308,11 @@
     const keys = [
       "participant_id",
       "session_id",
+      "screen_width",
+      "screen_height",
+      "viewport_width",
+      "viewport_height",
+      "device_pixel_ratio",
       "paradigm",
       "block_index",
       "trial_index",
