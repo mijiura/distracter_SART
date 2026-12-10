@@ -34,8 +34,8 @@
     distractorShapes: ["square", "triangle", "circle", "diamond"],
     // イラスト名は styles.css の .distractor.illust-XXX と assets/illustrations/XXX.png と一致
     distractorIllustrations: ["smartphone", "explosion", "magic_book", "clam"],
-    // NotifyDistract: 5種・日本語のみ（CSV distractor_shapes = type id）
-    distractorNotifyTypes: ["email", "sns_like", "sns_dm", "calendar", "news"],
+    // NotifyDistract: 10種・日本語のみ（緊急性の高いものは入れない）（CSV distractor_shapes = type id）
+    distractorNotifyTypes: ["email", "sns_like", "sns_dm", "calendar", "news", "delivery", "transit", "weather", "payment", "update"],
     notifyTemplates: {
       email: {
         icon: "✉",
@@ -61,6 +61,31 @@
         icon: "📰",
         title: "ニュース速報",
         previews: ["国内の最新ニュース", "天気・交通情報", "今日の注目記事", "明日の天気予報"],
+      },
+      delivery: {
+        icon: "📦",
+        title: "配達のお知らせ",
+        previews: ["本日中にお届け予定です", "配達が完了しました", "荷物をお預かりしています"],
+      },
+      transit: {
+        icon: "🚃",
+        title: "運行情報",
+        previews: ["平常運転に戻りました", "一部列車に遅れが出ています", "運転を見合わせていた区間が再開しました"],
+      },
+      weather: {
+        icon: "🌦",
+        title: "気象情報",
+        previews: ["明日の天気予報が更新されました", "夕方から雨の予報です", "週末は晴れる見込みです"],
+      },
+      payment: {
+        icon: "💳",
+        title: "支払いのお知らせ",
+        previews: ["利用明細が確定しました", "ポイントの有効期限が近づいています", "今月の請求額が確定しました"],
+      },
+      update: {
+        icon: "🔄",
+        title: "アプリの更新",
+        previews: ["新しいバージョンが利用可能です", "更新が完了しました", "自動更新が予定されています"],
       },
     },
     // 音声: ファイルが無くても id だけでスケジュール・CSV 可能。再生は ready なときだけ
