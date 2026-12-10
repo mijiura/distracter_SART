@@ -383,25 +383,24 @@ button:disabled {
   background: rgba(180, 180, 190, 0.35);
 }
 
+.notify-comment .notify-toast-icon {
+  background: rgba(120, 190, 255, 0.35);
+}
+
+.notify-invitation .notify-toast-icon {
+  background: rgba(255, 190, 120, 0.35);
+}
+
 .notify-delivery .notify-toast-icon {
   background: rgba(255, 160, 90, 0.35);
 }
 
-.notify-transit .notify-toast-icon {
-  background: rgba(90, 200, 220, 0.35);
-}
 
-.notify-weather .notify-toast-icon {
-  background: rgba(110, 170, 255, 0.35);
-}
 
 .notify-payment .notify-toast-icon {
   background: rgba(170, 140, 255, 0.35);
 }
 
-.notify-update .notify-toast-icon {
-  background: rgba(140, 220, 170, 0.35);
-}
 
 /* Steady 通知: 角固定。サイズはトースト固定 */
 .steady-item.steady-notify {
