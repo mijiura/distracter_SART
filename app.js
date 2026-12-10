@@ -761,6 +761,10 @@
       shapes: distractors.map((d) => d.shape).join("|"),
       positions: distractors.map((d) => d.corner || "").join("|"),
       sizes: distractors.map((d) => (d.kind === "notify" ? "toast" : d.sizeRem)).join("|"),
+      text: distractors
+        .map((d) => (d.kind === "notify" ? `${d.title || ""} / ${d.preview || ""}` : ""))
+        .join("|"),
+      xy: distractors.map((d) => `${d.xPct ?? ""},${d.yPct ?? ""}`).join("|"),
     };
   }
 
@@ -1048,6 +1052,8 @@
         shapes: meta.shapes,
         positions: meta.positions,
         sizes: meta.sizes,
+        text: meta.text,
+        xy: meta.xy,
       });
     }
 
@@ -1374,23 +1380,27 @@
   function armResponse() {
     state.listening = true;
     state.response = null;
+    state.extraResponseCount = 0;
   }
 
   /**
    * 反応を1回だけ記録する。listening 中かつ未反応のときのみ有効。
    * タイムスタンプは performance.now()（高分解能）。
    */
-  function captureResponse() {
-    if (!state.listening || state.response) return;
-    state.response = { t: performance.now() };
-    state.listening = false;
+  function captureResponse(device) {
+    if (!state.listening) return;
+    if (state.response) {
+      state.extraResponseCount = (state.extraResponseCount || 0) + 1;
+      return;
+    }
+    state.response = { t: performance.now(), device: device || "" };
   }
 
   /** Space / Enter。キーを増やすならここ。preventDefault でスペースのスクロール防止 */
   function onKey(e) {
     if (e.code !== "Space" && e.code !== "Enter") return;
     e.preventDefault();
-    captureResponse();
+    captureResponse(e.code);
   }
 
   /**
@@ -1399,7 +1409,7 @@
    */
   function onPointer(e) {
     if (e.target.closest("button, input, label, select")) return;
-    captureResponse();
+    captureResponse(e.pointerType || "pointer");
   }
 
   /**
@@ -1431,7 +1441,7 @@
       (w) => overlapMs(trialOnsetAbs, trialEndAbs, w.startAbs, w.endAbs) > 0
     );
     if (!hits.length) {
-      return { has: 0, shapes: "", positions: "", sizes: "", overlap: 0 };
+      return { has: 0, shapes: "", positions: "", sizes: "", overlap: 0, text: "", xy: "", onsetMs: "", offsetMs: "" };
     }
     const overlap = hits.reduce(
       (sum, w) => sum + overlapMs(trialOnsetAbs, trialEndAbs, w.startAbs, w.endAbs),
@@ -1443,6 +1453,10 @@
       positions: hits.map((w) => w.positions).join(";"),
       sizes: hits.map((w) => w.sizes || "").join(";"),
       overlap: Math.round(overlap),
+      text: hits.map((w) => w.text || "").join(";"),
+      xy: hits.map((w) => w.xy || "").join(";"),
+      onsetMs: hits.map((w) => Math.round(w.startAbs - state.sessionStart)).join(";"),
+      offsetMs: hits.map((w) => Math.round(w.endAbs - state.sessionStart)).join(";"),
     };
   }
 
@@ -1552,6 +1566,8 @@
       shapes: ev.shapes,
       positions: ev.positions,
       sizes: ev.sizes || "",
+      text: ev.text || "",
+      xy: ev.xy || "",
     }));
 
     for (const ev of events) {
@@ -1627,6 +1643,10 @@
     let sizes = trial.distractorSizes || "";
     let overlap = syncVisual || syncAudio ? CONFIG.stimulusDurationMs : 0;
     let hasSteady = trial.hasSteadyVisual;
+    let distractorText = "";
+    let distractorXy = "";
+    let distractorOnsetMs = "";
+    let distractorOffsetMs = "";
 
     if (isVisualDistractCondition(state.conditionKey) && state.timingMode === "Async") {
       const asyncHit = describeAsyncOverlap(onset, onset + CONFIG.soaMs);
@@ -1635,6 +1655,10 @@
       positions = asyncHit.positions;
       sizes = asyncHit.sizes;
       overlap = asyncHit.overlap;
+      distractorText = asyncHit.text;
+      distractorXy = asyncHit.xy;
+      distractorOnsetMs = asyncHit.onsetMs;
+      distractorOffsetMs = asyncHit.offsetMs;
     }
 
     if (isVisualDistractCondition(state.conditionKey) && state.timingMode === "Steady") {
@@ -1675,6 +1699,9 @@
       viewport_width: window.innerWidth || "",
       viewport_height: window.innerHeight || "",
       device_pixel_ratio: window.devicePixelRatio || "",
+      is_fullscreen: document.fullscreenElement ? 1 : 0,
+      is_demo: state.demo ? 1 : 0,
+      user_agent: navigator.userAgent || "",
       paradigm: CONFIG.paradigm,
       block_index: blockIndex, // 0=practice, 1=experiment
       trial_index: trial.trialIndex,
@@ -1696,10 +1723,16 @@
       distractor_positions: positions,
       distractor_sizes: sizes,
       distractor_overlap_ms: overlap,
+      distractor_onset_ms: distractorOnsetMs,
+      distractor_offset_ms: distractorOffsetMs,
+      distractor_text: distractorText,
+      distractor_xy: distractorXy,
       stim_onset_ms: onset - state.sessionStart,
       response_ms: responded ? state.response.t - state.sessionStart : "",
       rt_sec: responded ? rtSec : "",
       responded: responded ? 1 : 0,
+      response_device: responded ? state.response.device || "" : "",
+      extra_response_count: state.extraResponseCount || 0,
       anticipatory,
       outcome,
     });
@@ -2313,6 +2346,9 @@
       "viewport_width",
       "viewport_height",
       "device_pixel_ratio",
+      "is_fullscreen",
+      "is_demo",
+      "user_agent",
       "paradigm",
       "block_index",
       "trial_index",
@@ -2332,10 +2368,16 @@
       "distractor_positions",
       "distractor_sizes",
       "distractor_overlap_ms",
+      "distractor_onset_ms",
+      "distractor_offset_ms",
+      "distractor_text",
+      "distractor_xy",
       "stim_onset_ms",
       "response_ms",
       "rt_sec",
       "responded",
+      "response_device",
+      "extra_response_count",
       "anticipatory",
       "outcome",
     ];
